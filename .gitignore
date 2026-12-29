@@ -1,0 +1,4 @@
+.physcache/
+.pc/
+*.pcache
+__pycache__/
