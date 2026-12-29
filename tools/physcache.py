@@ -21,8 +21,17 @@ def ftlc_bin() -> str:
     return os.environ.get("FTLC", "ftlc")
 
 
-def is_input(a: str) -> bool:
-    return not a.startswith("-") and Path(a).is_file()
+def source_args(args):
+    """Positional file arguments, excluding the value after -o (the output)."""
+    res, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a == "-o":
+            skip = True
+        elif not a.startswith("-") and Path(a).is_file():
+            res.append(a)
+    return res
 
 
 def include_dirs(args):
@@ -37,7 +46,7 @@ def include_dirs(args):
 
 def closure(args):
     """Source inputs plus every local header / __import reachable from them."""
-    seen, stack = {}, [Path(a) for a in args if is_input(a)]
+    seen, stack = {}, [Path(a) for a in source_args(args)]
     roots = len(stack)
     incs = include_dirs(args)
     while stack:
@@ -176,7 +185,7 @@ def main(argv=None):
     cache.mkdir(parents=True, exist_ok=True)
     budget = max(int(ns.budget_mb * 1024 * 1024), 1)
     out = output_path(args)
-    inputs = [Path(a) for a in args if is_input(a)]
+    inputs = [Path(a) for a in source_args(args)]
     # Imports are resolved by FTLC; seed the file beside the sources, the cwd and the output.
     seed_dirs = [Path("."), out.parent] + [p.parent for p in inputs]
 

@@ -38,7 +38,8 @@ class T(unittest.TestCase):
         self.assertEqual(len(self.idx()["entries"]), 1)
     def test_full_cache_evicts_instead_of_rejecting(self):
         (self.d / "b.cpp").write_text("int main(){return 2;}\n")
-        self.run_drv("--budget-mb", "0.004"); self.run_drv("--budget-mb", "0.004", src="b.cpp")
+        env = dict(self.env, FAKE_SIZE="2000")  # two 2000 B artifacts exceed 92% of 4194 B
+        self.run_drv("--budget-mb", "0.004", env=env); self.run_drv("--budget-mb", "0.004", src="b.cpp", env=env)
         self.assertEqual(len(self.idx()["entries"]), 1)  # old one evicted, new admitted
 
 if __name__ == "__main__": unittest.main()
